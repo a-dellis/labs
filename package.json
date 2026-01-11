@@ -1,0 +1,16 @@
+{
+  "name": "lab2-products-api",
+  "version": "1.0.0",
+  "description": "Lab 2: Node.js CRUD products server (in-memory array)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.22.1"
+  }
+}
