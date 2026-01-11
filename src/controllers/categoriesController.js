@@ -1,5 +1,34 @@
 const { Category, Product } = require("../models");
 
+exports.uploadImage = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      return res.status(400).json({ error: "id должен быть числом" });
+    }
+
+    const category = await Category.findByPk(id);
+    if (!category) {
+      return res.status(404).json({ error: "Категория не найдена" });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ error: "Файл не загружен" });
+    }
+
+    category.imageUrl = `/uploads/${req.file.filename}`;
+    await category.save();
+
+    res.json({
+      message: "Изображение загружено",
+      category,
+      url: category.imageUrl,
+    });
+  } catch (e) {
+    next(e);
+  }
+};
+
 exports.getAll = async (req, res, next) => {
   try {
     const categories = await Category.findAll({

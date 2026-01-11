@@ -1,5 +1,6 @@
 const express = require("express");
 const controller = require("../controllers/categoriesController");
+const { uploadImage } = require("../middleware/upload");
 
 const router = express.Router();
 
@@ -8,5 +9,6 @@ router.get("/:id", controller.getById);
 router.post("/", controller.create);
 router.put("/:id", controller.update);
 router.delete("/:id", controller.remove);
+router.post("/:id/image", uploadImage.single("image"), controller.uploadImage);
 
 module.exports = router;

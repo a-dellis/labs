@@ -12,6 +12,7 @@
   "license": "ISC",
   "dependencies": {
     "express": "^4.22.1",
+    "multer": "^2.0.2",
     "sequelize": "^6.37.7",
     "sqlite3": "^5.1.7"
   }
