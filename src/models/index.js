@@ -8,6 +8,7 @@ const sequelize = new Sequelize({
 
 const Product = require("./Product")(sequelize);
 const Category = require("./Category")(sequelize);
+const User = require("./User")(sequelize);
 
 Category.hasMany(Product, {
   foreignKey: { name: "categoryId", allowNull: false },
@@ -19,4 +20,4 @@ Product.belongsTo(Category, {
   foreignKey: { name: "categoryId", allowNull: false },
 });
 
-module.exports = { sequelize, Product, Category };
+module.exports = { sequelize, Product, Category, User };
