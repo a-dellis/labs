@@ -1,15 +1,23 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const { Op } = require("sequelize");
+
 const { User } = require("../models");
+const { sendVerifyEmail } = require("../services/mailService");
 
 const JWT_SECRET = process.env.JWT_SECRET || "dev_secret_change_me";
 const JWT_EXPIRES_IN = "7d";
+
+// Базовый URL приложения (для ссылки в письме)
+const APP_URL = process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`;
 
 function publicUser(user) {
   return {
     id: user.id,
     email: user.email,
     name: user.name ?? null,
+    emailVerified: !!user.emailVerified,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };
@@ -23,7 +31,9 @@ exports.register = async (req, res, next) => {
       return res.status(400).json({ error: "Поле 'email' обязательно и должно быть строкой" });
     }
     if (typeof password !== "string" || password.length < 6) {
-      return res.status(400).json({ error: "Поле 'password' обязательно и должно быть не короче 6 символов" });
+      return res
+        .status(400)
+        .json({ error: "Поле 'password' обязательно и должно быть не короче 6 символов" });
     }
     if (name !== undefined && typeof name !== "string") {
       return res.status(400).json({ error: "Поле 'name' должно быть строкой" });
@@ -38,13 +48,59 @@ exports.register = async (req, res, next) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
+    // Токен подтверждения почты (одноразовый)
+    const verifyToken = crypto.randomBytes(32).toString("hex");
+    const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 часа
+
     const user = await User.create({
       email: normalizedEmail,
       passwordHash,
       name: typeof name === "string" ? name.trim() : null,
+
+      emailVerified: false,
+      emailVerifyToken: verifyToken,
+      emailVerifyExpires: verifyExpires,
     });
 
-    res.status(201).json(publicUser(user));
+    const verifyUrl = `${APP_URL}/auth/verify-email?token=${verifyToken}`;
+
+    // Отправляем письмо (если SMTP не настроен — mailService выведет ссылку в консоль)
+    await sendVerifyEmail(user.email, verifyUrl);
+
+    return res.status(201).json({
+      message: "Пользователь создан. На почту отправлено письмо для подтверждения email.",
+      user: publicUser(user),
+    });
+  } catch (e) {
+    next(e);
+  }
+};
+
+exports.verifyEmail = async (req, res, next) => {
+  try {
+    const { token } = req.query;
+
+    if (!token || typeof token !== "string") {
+      return res.status(400).json({ error: "Не передан token" });
+    }
+
+    const user = await User.findOne({
+      where: {
+        emailVerifyToken: token,
+        emailVerifyExpires: { [Op.gt]: new Date() },
+      },
+    });
+
+    if (!user) {
+      return res.status(400).json({ error: "Токен недействителен или истёк" });
+    }
+
+    user.emailVerified = true;
+    user.emailVerifyToken = null;
+    user.emailVerifyExpires = null;
+    await user.save();
+
+    res.json({ message: "Email успешно подтвержден" });
   } catch (e) {
     next(e);
   }
@@ -73,11 +129,14 @@ exports.login = async (req, res, next) => {
       return res.status(401).json({ error: "Неверный email или пароль" });
     }
 
-    const token = jwt.sign(
-      { id: user.id, email: user.email },
-      JWT_SECRET,
-      { expiresIn: JWT_EXPIRES_IN }
-    );
+    // Запрещаем вход, пока не подтверждён email
+    if (!user.emailVerified) {
+      return res.status(403).json({ error: "Email не подтвержден. Проверьте почту." });
+    }
+
+    const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, {
+      expiresIn: JWT_EXPIRES_IN,
+    });
 
     res.json({
       message: "Успешный вход",

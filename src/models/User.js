@@ -8,6 +8,10 @@ module.exports = (sequelize) =>
       email: { type: DataTypes.STRING, allowNull: false, unique: true },
       passwordHash: { type: DataTypes.STRING, allowNull: false },
       name: { type: DataTypes.STRING, allowNull: true },
+      emailVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      emailVerifyToken: { type: DataTypes.STRING, allowNull: true },
+      emailVerifyExpires: { type: DataTypes.DATE, allowNull: true },
+
     },
     {
       tableName: "users",
