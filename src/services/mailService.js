@@ -36,4 +36,27 @@ async function sendVerifyEmail(to, verifyUrl) {
   });
 }
 
-module.exports = { sendVerifyEmail };
+async function sendResetPasswordEmail(to, resetUrl) {
+  const transport = getTransport();
+
+  if (!transport) {
+    console.log("[RESET PASSWORD LINK]", resetUrl);
+    return;
+  }
+
+  const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
+
+  await transport.sendMail({
+    from,
+    to,
+    subject: "Восстановление пароля",
+    html: `
+      <h3>Восстановление пароля</h3>
+      <p>Нажмите на ссылку, чтобы задать новый пароль:</p>
+      <a href="${resetUrl}">${resetUrl}</a>
+      <p>Если вы не запрашивали восстановление пароля — просто игнорируйте это письмо.</p>
+    `,
+  });
+}
+
+module.exports = { sendVerifyEmail, sendResetPasswordEmail };

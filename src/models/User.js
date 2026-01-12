@@ -11,7 +11,8 @@ module.exports = (sequelize) =>
       emailVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       emailVerifyToken: { type: DataTypes.STRING, allowNull: true },
       emailVerifyExpires: { type: DataTypes.DATE, allowNull: true },
-
+      passwordResetToken: { type: DataTypes.STRING, allowNull: true },
+      passwordResetExpires: { type: DataTypes.DATE, allowNull: true },
     },
     {
       tableName: "users",

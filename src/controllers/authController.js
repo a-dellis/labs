@@ -4,12 +4,11 @@ const crypto = require("crypto");
 const { Op } = require("sequelize");
 
 const { User } = require("../models");
-const { sendVerifyEmail } = require("../services/mailService");
+const { sendVerifyEmail, sendResetPasswordEmail } = require("../services/mailService");
 
 const JWT_SECRET = process.env.JWT_SECRET || "dev_secret_change_me";
 const JWT_EXPIRES_IN = "7d";
 
-// Базовый URL приложения (для ссылки в письме)
 const APP_URL = process.env.APP_URL || `http://localhost:${process.env.PORT || 3000}`;
 
 function publicUser(user) {
@@ -48,7 +47,6 @@ exports.register = async (req, res, next) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Токен подтверждения почты (одноразовый)
     const verifyToken = crypto.randomBytes(32).toString("hex");
     const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 часа
 
@@ -64,7 +62,6 @@ exports.register = async (req, res, next) => {
 
     const verifyUrl = `${APP_URL}/auth/verify-email?token=${verifyToken}`;
 
-    // Отправляем письмо (если SMTP не настроен — mailService выведет ссылку в консоль)
     await sendVerifyEmail(user.email, verifyUrl);
 
     return res.status(201).json({
@@ -129,7 +126,6 @@ exports.login = async (req, res, next) => {
       return res.status(401).json({ error: "Неверный email или пароль" });
     }
 
-    // Запрещаем вход, пока не подтверждён email
     if (!user.emailVerified) {
       return res.status(403).json({ error: "Email не подтвержден. Проверьте почту." });
     }
@@ -154,6 +150,77 @@ exports.me = async (req, res, next) => {
     if (!user) return res.status(401).json({ error: "Пользователь не найден" });
 
     res.json(publicUser(user));
+  } catch (e) {
+    next(e);
+  }
+};
+
+exports.forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+
+    if (typeof email !== "string" || email.trim().length === 0) {
+      return res.status(400).json({ error: "Поле 'email' обязательно и должно быть строкой" });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ where: { email: normalizedEmail } });
+
+    const commonResponse = {
+      message: "Если такой email зарегистрирован, мы отправили инструкцию для восстановления пароля.",
+    };
+
+    if (!user) return res.json(commonResponse);
+
+    const token = crypto.randomBytes(32).toString("hex");
+    const expires = new Date(Date.now() + 60 * 60 * 1000);
+
+    user.passwordResetToken = token;
+    user.passwordResetExpires = expires;
+    await user.save();
+
+    const resetUrl = `${APP_URL}/auth/reset-password?token=${token}`;
+    await sendResetPasswordEmail(user.email, resetUrl);
+
+    return res.json(commonResponse);
+  } catch (e) {
+    next(e);
+  }
+};
+
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const { token, password } = req.body;
+
+    if (typeof token !== "string" || token.trim().length === 0) {
+      return res.status(400).json({ error: "Поле 'token' обязательно" });
+    }
+    if (typeof password !== "string" || password.length < 6) {
+      return res
+        .status(400)
+        .json({ error: "Поле 'password' обязательно и должно быть не короче 6 символов" });
+    }
+
+    const user = await User.findOne({
+      where: {
+        passwordResetToken: token,
+        passwordResetExpires: { [Op.gt]: new Date() },
+      },
+    });
+
+    if (!user) {
+      return res.status(400).json({ error: "Токен недействителен или истёк" });
+    }
+
+    const newHash = await bcrypt.hash(password, 10);
+    user.passwordHash = newHash;
+
+    user.passwordResetToken = null;
+    user.passwordResetExpires = null;
+
+    await user.save();
+
+    res.json({ message: "Пароль успешно обновлён. Теперь можно войти с новым паролем." });
   } catch (e) {
     next(e);
   }
