@@ -5,9 +5,12 @@ const path = require("path");
 
 const { sequelize } = require("./src/models");
 
+const authRoutes = require("./src/routes/authRoutes");
 const productRoutes = require("./src/routes/productRoutes");
 const categoryRoutes = require("./src/routes/categoryRoutes");
-const authRoutes = require("./src/routes/authRoutes");
+const reviewRoutes = require("./src/routes/reviewRoutes");
+const ordersRoutes = require("./src/routes/ordersRoutes");
+const orderItemsRoutes = require("./src/routes/orderItemsRoutes");
 
 const app = express();
 
@@ -21,6 +24,9 @@ app.get("/health", (req, res) => res.json({ status: "ok" }));
 app.use("/auth", authRoutes);
 app.use("/products", productRoutes);
 app.use("/categories", categoryRoutes);
+app.use("/reviews", reviewRoutes);
+app.use("/orders", ordersRoutes);
+app.use("/order-items", orderItemsRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Маршрут не найден" });
@@ -36,7 +42,6 @@ const PORT = process.env.PORT || 3000;
 async function start() {
   try {
     await sequelize.authenticate();
-
     await sequelize.sync({ alter: true });
 
     app.listen(PORT, () => console.log(`Сервер запущен: http://localhost:${PORT}`));

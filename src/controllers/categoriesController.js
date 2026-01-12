@@ -1,120 +1,49 @@
-const { Category, Product } = require("../models");
-
-exports.uploadImage = async (req, res, next) => {
-  try {
-    const id = Number(req.params.id);
-    if (!Number.isFinite(id)) {
-      return res.status(400).json({ error: "id должен быть числом" });
-    }
-
-    const category = await Category.findByPk(id);
-    if (!category) {
-      return res.status(404).json({ error: "Категория не найдена" });
-    }
-
-    if (!req.file) {
-      return res.status(400).json({ error: "Файл не загружен" });
-    }
-
-    category.imageUrl = `/uploads/${req.file.filename}`;
-    await category.save();
-
-    res.json({
-      message: "Изображение загружено",
-      category,
-      url: category.imageUrl,
-    });
-  } catch (e) {
-    next(e);
-  }
-};
+const { Category } = require("../models");
 
 exports.getAll = async (req, res, next) => {
-  try {
-    const categories = await Category.findAll({
-      order: [["id", "ASC"]],
-    });
-    res.json(categories);
-  } catch (e) {
-    next(e);
-  }
+  try { res.json(await Category.findAll({ order: [["id", "ASC"]] })); }
+  catch (e) { next(e); }
 };
 
 exports.getById = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    if (!Number.isFinite(id)) return res.status(400).json({ error: "id должен быть числом" });
-
-    const category = await Category.findByPk(id, {
-      include: [{ model: Product }],
-    });
-
-    if (!category) return res.status(404).json({ error: "Категория не найдена" });
-    res.json(category);
-  } catch (e) {
-    next(e);
-  }
+    const c = await Category.findByPk(id);
+    if (!c) return res.status(404).json({ error: "Категория не найдена" });
+    res.json(c);
+  } catch (e) { next(e); }
 };
 
 exports.create = async (req, res, next) => {
   try {
-    const { name } = req.body;
-
-    if (typeof name !== "string" || name.trim().length === 0) {
-      return res.status(400).json({ error: "Поле 'name' обязательно и должно быть строкой" });
-    }
-
-    const category = await Category.create({ name: name.trim() });
-    res.status(201).json(category);
-  } catch (e) {
-    if (e?.name === "SequelizeUniqueConstraintError") {
-      return res.status(400).json({ error: "Категория с таким названием уже существует" });
-    }
-    next(e);
-  }
+    const { name, description } = req.body;
+    if (typeof name !== "string" || !name.trim()) return res.status(400).json({ error: "name обязателен" });
+    const c = await Category.create({ name: name.trim(), description: typeof description === "string" ? description.trim() : null });
+    res.status(201).json(c);
+  } catch (e) { next(e); }
 };
 
 exports.update = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    if (!Number.isFinite(id)) return res.status(400).json({ error: "id должен быть числом" });
+    const c = await Category.findByPk(id);
+    if (!c) return res.status(404).json({ error: "Категория не найдена" });
 
-    const { name } = req.body;
-    if (name !== undefined && (typeof name !== "string" || name.trim().length === 0)) {
-      return res.status(400).json({ error: "Поле 'name' должно быть непустой строкой" });
-    }
+    const { name, description } = req.body;
+    if (name !== undefined) c.name = String(name).trim();
+    if (description !== undefined) c.description = String(description).trim();
+    await c.save();
 
-    const category = await Category.findByPk(id);
-    if (!category) return res.status(404).json({ error: "Категория не найдена" });
-
-    if (name !== undefined) category.name = name.trim();
-    await category.save();
-
-    res.json(category);
-  } catch (e) {
-    if (e?.name === "SequelizeUniqueConstraintError") {
-      return res.status(400).json({ error: "Категория с таким названием уже существует" });
-    }
-    next(e);
-  }
+    res.json(c);
+  } catch (e) { next(e); }
 };
 
 exports.remove = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    if (!Number.isFinite(id)) return res.status(400).json({ error: "id должен быть числом" });
-
-    const category = await Category.findByPk(id);
-    if (!category) return res.status(404).json({ error: "Категория не найдена" });
-
-    const count = await Product.count({ where: { categoryId: id } });
-    if (count > 0) {
-      return res.status(400).json({ error: "Нельзя удалить категорию: в ней есть товары" });
-    }
-
-    await category.destroy();
+    const c = await Category.findByPk(id);
+    if (!c) return res.status(404).json({ error: "Категория не найдена" });
+    await c.destroy();
     res.status(204).send();
-  } catch (e) {
-    next(e);
-  }
+  } catch (e) { next(e); }
 };

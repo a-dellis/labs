@@ -1,15 +1,11 @@
 const express = require("express");
-const controller = require("../controllers/productsController");
-const auth = require("../middleware/auth");
-const verifiedEmail = require("../middleware/verifiedEmail");
-
+const c = require("../controllers/productsController");
 const router = express.Router();
 
-router.get("/", controller.getAll);
-router.get("/:id", controller.getById);
-
-router.post("/", auth, verifiedEmail, controller.create);
-router.put("/:id", auth, verifiedEmail, controller.update);
-router.delete("/:id", auth, verifiedEmail, controller.remove);
+router.get("/", c.getAll);
+router.get("/:id", c.getById);
+router.post("/", c.create);
+router.put("/:id", c.update);
+router.delete("/:id", c.remove);
 
 module.exports = router;

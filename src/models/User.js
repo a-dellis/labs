@@ -6,16 +6,13 @@ module.exports = (sequelize) =>
     {
       id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
       email: { type: DataTypes.STRING, allowNull: false, unique: true },
-      passwordHash: { type: DataTypes.STRING, allowNull: false },
-      name: { type: DataTypes.STRING, allowNull: true },
-      emailVerified: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
-      emailVerifyToken: { type: DataTypes.STRING, allowNull: true },
-      emailVerifyExpires: { type: DataTypes.DATE, allowNull: true },
-      passwordResetToken: { type: DataTypes.STRING, allowNull: true },
-      passwordResetExpires: { type: DataTypes.DATE, allowNull: true },
+      password: { type: DataTypes.STRING, allowNull: false }, // хэш
+      first_name: { type: DataTypes.STRING, allowNull: true },
+      last_name: { type: DataTypes.STRING, allowNull: true },
+      avatar: { type: DataTypes.STRING, allowNull: true },
+      activationLink: { type: DataTypes.STRING, allowNull: true },
+      activated: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      resetToken: { type: DataTypes.STRING, allowNull: true },
     },
-    {
-      tableName: "users",
-      timestamps: true,
-    }
+    { tableName: "users", timestamps: true }
   );
