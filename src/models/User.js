@@ -13,6 +13,7 @@ module.exports = (sequelize) =>
       activationLink: { type: DataTypes.STRING, allowNull: true },
       activated: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
       resetToken: { type: DataTypes.STRING, allowNull: true },
+      role: { type: DataTypes.STRING, allowNull: false, defaultValue: "USER" },
     },
     { tableName: "users", timestamps: true }
   );

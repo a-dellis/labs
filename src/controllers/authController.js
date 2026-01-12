@@ -19,6 +19,7 @@ function publicUser(user) {
     emailVerified: !!user.emailVerified,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
+    role: user.role ?? "USER",
   };
 }
 
